@@ -221,3 +221,34 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Client and project data
+data/raw/*
+data/processed/*
+data/market/*
+*.parquet
+*.csv
+*.xlsx
+
+# Jupyter outputs
+.ipynb_checkpoints/
+
+# Testing and cache
+.pytest_cache/
+.coverage
+
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!data/market/.gitkeep
