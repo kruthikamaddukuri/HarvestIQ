@@ -1,0 +1,43 @@
+
+name: HarvestIQ CI
+
+on:
+  push:
+    branches: [main, task/setup-environment]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Verify dependencies
+        run: |
+          python -c "import duckdb, polars, pandas, pandera, streamlit, pytest, pyarrow; print('All dependencies verified!')"
+
+      - name: Run tests
+        run: python -m pytest -q
+import duckdb
+
+
+def test_duckdb_connection():
+    connection = duckdb.connect(":memory:")
+    result = connection.execute("SELECT 1").fetchone()
+
+    assert result == (1,)
+
+    connection.close()
