@@ -692,6 +692,19 @@ Date: ______________________________
 
 ---
 
+---
+
+## 16. Team Responsibilities
+
+The following table defines the roles and responsibilities of the team members working on the HarvestIQ project.
+
+| No. | Team Member | Assigned Area | Responsibilities |
+|---|---|---|---|
+| 1 | Priyanka Patil | Data Loading | Loading client files and preparing data for processing. |
+| 2 | Kashish Dhiman | Data Validation | Validating data quality and identifying missing or duplicate records. |
+| 3 | Kruthika Maddukuri | Market Analysis | Analysing Erode market prices and processing market data. |
+| 4 | Sowjanya Samanthula | Dashboard | Developing dashboards and presenting analytical insights. |
+
 ## Document Control
 
 | Item | Details |
