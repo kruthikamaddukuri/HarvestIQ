@@ -8,11 +8,11 @@
 | Project Code | HarvestIQ |
 | Release | 1.0 |
 | Document Type | Technical Design Document |
-| Document Version | 1.0 |
+| Document Version | 1.1 |
 | Status | Draft – Pending Client Approval |
 | Prepared By | Project Team, LogicVeda Technologies |
 | Reference BRD | LV/DEL/BRD/2026-155, Version 1.0 |
-| Date | 14 December 2026 |
+| Date | 17 December 2026 |
 
 ---
 
@@ -70,7 +70,7 @@ The client has identified the following business problems:
 | Requirement | Proposed System Function |
 |---|---|
 | Transaction Loading | Load all twelve monthly transaction files. |
-| Row Reconciliation | Account for every input row as loaded, corrected or set aside with a reason. |
+| Row Reconciliation | Account for every input row as used as-is, used after correction, or excluded with an individual exclusion reason. |
 | Data Validation | Perform column-level validation checks on every run. |
 | Market Data Integration | Collect daily prices and arrivals for Erode and Nizamabad. |
 | Data Standardization | Standardize transaction types, varieties, grades and units. |
@@ -122,14 +122,14 @@ The following processing steps are proposed:
 1. Preserve all original raw client files without manual modification.
 2. Load the twelve monthly transaction files programmatically.
 3. Standardize transaction dates and transaction types.
-4. Normalize variety descriptions into Finger and Bulb categories where supported by the agreed mapping rules.
+4. Normalize variety descriptions into Finger and Bulb categories using the agreed rules; classify mixed Finger-Bulb lots as Bulb.
 5. Standardize grades into Polished and Unpolished categories.
 6. Convert quantities into quintals using documented unit conversion rules.
 7. Convert per-kilogram rates into per-quintal rates where applicable.
-8. Standardize crop-year information and identify old-crop records.
-9. Identify exact duplicate records and test rows.
+8. Map New to 2025-26 and Old to 2024-25, preserving the original source labels.
+9. Identify duplicate records and test rows; set aside confirmed duplicates and test rows with documented reasons.
 10. Apply column-level validation checks during every processing run.
-11. Record corrections and set-aside records with reasons.
+11. Record every row as used as-is, used after correction, or excluded, with an exclusion reason for every excluded row.
 12. Collect and validate public market prices and arrivals.
 13. Document public data sources, download dates, market-name mappings and missing dates.
 14. Create clean analytical tables for reporting and analysis.
@@ -191,14 +191,14 @@ The system will implement structured data validation to ensure that client trans
 |---|---|
 | Transaction Date | Validate date formats and identify invalid or missing dates. |
 | Transaction Type | Standardize purchase and sales labels. |
-| Turmeric Variety | Map known variations into Finger and Bulb categories. |
+| Turmeric Variety | Map known variations into Finger and Bulb categories using the agreed rules. Mixed Finger-Bulb lots must be classified as Bulb, the lower grade. |
 | Grade | Standardize Polished and Unpolished descriptions. |
 | Quantity | Validate quantity values and unit conversions. |
 | Rate | Validate rate values and convert per-kilogram rates into per-quintal rates where required. |
-| Crop Year | Standardize crop-year values and identify old-crop records. |
-| Curcumin | Identify values in both the CURCUMIN column and remarks for review. |
+| Crop Year | Map New to 2025-26 and Old to 2024-25. Preserve the original source value for traceability. |
+| Curcumin | Use the CURCUMIN column value whenever it is populated. Use remarks only when the CURCUMIN column is blank. |
 | Duplicates | Identify exact duplicate records and set them aside with reasons. |
-| Test Records | Identify test rows and list them separately. |
+| Test Records | Identify test rows and exclude them from analytical outputs with a documented exclusion reason. |
 | Missing Values | Identify missing or incomplete fields for review. |
 
 ### 5.2 Public Market Data Validation
@@ -218,15 +218,33 @@ Public market data will be checked for:
 
 ### 5.3 Row Reconciliation
 
-Every row in the original client files must be accounted for during processing.
+Every row in every original client transaction file must be accounted for during processing. No source row may be silently dropped.
 
-Each row will be classified as:
+Each source row will receive one processing status:
 
-- Loaded successfully.
-- Loaded after a documented correction.
-- Set aside with a recorded reason.
+- Used as-is: The row passes validation without requiring correction.
+- Used after correction: The row is included after a documented correction or standardization.
+- Excluded / Set aside: The row is not included in analytical outputs, and a specific exclusion reason is recorded.
 
-Monthly input counts and processing output counts will be reconciled. The total count of loaded, corrected and set-aside rows must account for the original input records.
+The following counts will be maintained for every source file and processing batch:
+
+| Metric | Definition |
+|---|---|
+| Input Rows | Total number of data rows received from the source file, excluding header rows. |
+| Rows Used As-Is | Rows included without correction. |
+| Rows Used After Correction | Rows included after documented correction or standardization. |
+| Rows Used | Rows Used As-Is + Rows Used After Correction. |
+| Rows Excluded | Rows set aside and not included in analytical outputs. |
+
+The mandatory reconciliation formula is:
+
+**Input Rows = Rows Used + Rows Excluded**
+
+Every excluded row must have an individual exclusion reason, such as confirmed duplicate, test record, invalid transaction, or another documented reason.
+
+The reconciliation report will include the source filename, processing batch ID, total input rows, rows used as-is, rows used after correction, total rows used, total rows excluded, and the count for each exclusion reason.
+
+The reconciliation must show zero unexplained rows. The row counts will be retained in processing logs and the data quality report.
 
 ### 5.4 Validation Failure Handling
 
@@ -238,6 +256,8 @@ If a mandatory validation check fails, the pipeline will stop and display a clea
 
 The data quality note will document:
 
+- Input, used-as-is, used-after-correction, total used and excluded row counts for every source file.
+- Each excluded row's reason and the count by exclusion reason.
 - Problems identified in the source data.
 - Corrections and standardization rules applied.
 - Records set aside and their reasons.
@@ -261,20 +281,24 @@ Proposed fields:
 | Field | Description |
 |---|---|
 | Transaction ID | Unique transaction reference. |
+| Source File | Original monthly source filename. |
+| Source Row Number | Original row number within the source file. |
+| Ingestion Batch ID | Identifier for the processing run. |
 | Transaction Date | Standardized transaction date. |
 | Transaction Type | Purchase or Sale. |
 | Farmer Code | Coded farmer reference where applicable. |
 | Buyer Code | Coded buyer reference where applicable. |
 | Market ID | Reference to the relevant market, where available. |
-| Variety | Finger or Bulb. |
+| Variety | Finger or Bulb, applying the mixed-lot-to-Bulb rule. |
 | Grade | Polished or Unpolished. |
 | Quantity | Standardized quantity. |
 | Quantity Unit | Standardized unit, quintal. |
 | Rate | Standardized rate per quintal. |
-| Crop Year | Standardized crop-year value where known. |
-| Curcumin | Curcumin percentage where available. |
-| Record Status | Loaded, corrected or set aside. |
-| Correction Reason | Explanation of any applied correction. |
+| Crop Year | Standardized crop-year value: New = 2025-26; Old = 2024-25, where source labels are available. |
+| Curcumin | Curcumin percentage; use the CURCUMIN column first and remarks only when that column is blank. |
+| Record Status | `used_as_is`, `used_after_correction`, or `excluded`. |
+| Correction Reason | Explanation of any applied correction or standardization. |
+| Exclusion Reason | Mandatory reason for every excluded / set-aside source row. |
 
 ### 6.2 Farmers Table
 
@@ -352,14 +376,15 @@ The following is a proposed minimum data dictionary for the transaction fact tab
 | farmer_code | VARCHAR | Coded farmer reference, where applicable; no farmer name or phone in analytical outputs. |
 | buyer_code | VARCHAR | Coded buyer reference, where applicable. |
 | market_id | VARCHAR | Mapped market reference, where available. |
-| variety | VARCHAR | Standardized Finger or Bulb, only where supported by an agreed mapping. |
+| variety | VARCHAR | Standardized Finger or Bulb; mixed Finger-Bulb lots are classified as Bulb. |
 | grade | VARCHAR | Standardized Polished or Unpolished, where available. |
 | quantity_qtl | DECIMAL(12,3) | Quantity converted to quintals using documented unit rules. |
 | rate_per_qtl | DECIMAL(12,2) | Rate standardized to rupees per quintal. |
-| crop_year | VARCHAR | Standardized crop-year value, where known. |
-| curcumin_pct | DECIMAL(6,2) | Curcumin percentage, where available and validated. |
-| record_status | VARCHAR | Loaded, corrected or set_aside. |
-| correction_reason | VARCHAR | Explanation of any correction or set-aside decision. |
+| crop_year | VARCHAR | Standardized crop-year value; New = 2025-26 and Old = 2024-25, where source labels are available. |
+| curcumin_pct | DECIMAL(6,2) | Curcumin percentage; source column takes priority, remarks are used only when the column is blank. |
+| record_status | VARCHAR | used_as_is, used_after_correction, or excluded. |
+| correction_reason | VARCHAR | Explanation of any correction or standardization. |
+| exclusion_reason | VARCHAR | Mandatory explanation for every excluded source row; null for included rows. |
 | ingestion_batch_id | VARCHAR | Identifier for the processing run that handled the row. |
 
 The data dictionary is a proposal, not a claim that all fields are present in the supplied day-book exports. Fields not supported by source data will remain null or be omitted after profiling, with the decision documented.
@@ -398,8 +423,11 @@ The system will:
 
 - Calculate average purchase price per quintal.
 - Group results by turmeric variety, grade and month.
-- Compare purchase prices with the Erode modal market price.
-- Apply the agreed comparison rule for Finger and Bulb turmeric.
+- Compare Finger and Bulb purchase prices separately against their respective benchmarks.
+- Use the Erode modal price for Finger where available as the market benchmark.
+- Use a separately published Bulb modal price where available.
+- If public data does not separate Finger and Bulb, use the Erode modal price as the Finger benchmark and 88% of that price as the Bulb benchmark.
+- Never compare Finger and Bulb using the same benchmark price.
 
 ### 7.2 Sales Analysis
 
@@ -452,11 +480,14 @@ The calculation will follow these rules:
 
 1. Holding period is measured from the purchase month to the sale month.
 2. FIFO (First In, First Out) will be applied within each turmeric type.
-3. Finger turmeric will use the Erode modal price as its benchmark.
-4. Bulb turmeric will use 88% of the Erode modal price unless separate bulb market data is published.
-5. Holding cost is ₹90 per quintal per month.
-6. Polishing adds ₹150 per quintal once, where applicable.
-7. Old-crop stock will be reported separately.
+3. Finger turmeric will use the Erode modal price as its benchmark, where available.
+4. Bulb turmeric will use its separately published market price where available.
+5. If public market data does not separate Finger and Bulb, the Erode modal price will be used for Finger and 88% of that price will be used for Bulb.
+6. Finger and Bulb stock must be valued and compared separately.
+7. Mixed lots will be classified as Bulb.
+8. Holding cost is ₹90 per quintal per month.
+9. Polishing adds ₹150 per quintal once, where applicable.
+10. New crop maps to 2025-26 and Old crop maps to 2024-25. Old-crop stock will be reported separately.
 
 The treatment of purchase-month and sale-month counting, partial quantities, and polishing applicability will be documented and confirmed before final calculation implementation.
 
@@ -476,12 +507,17 @@ This example demonstrates the proposed calculation structure only. The chargeabl
 |---|---|
 | Bag Conversion | One bag is approximately 70 kg unless otherwise stated. |
 | Rate Conversion | A rate below 300 is treated as a per-kilogram rate. |
-| Finger Benchmark | Compared with the Erode modal price. |
-| Bulb Benchmark | 88% of the Erode modal price unless separate bulb data is available. |
+| Finger Benchmark | Erode modal price for Finger, where available. |
+| Bulb Benchmark | Separately published Bulb modal price where available; otherwise 88% of the Erode modal price used for Finger. |
+| Separate Price Comparison | Finger and Bulb must always be compared separately using their respective benchmarks. |
+| Mixed Lots | Mixed Finger-Bulb lots are classified as Bulb, the lower grade. |
+| Crop Year – New | New = 2025-26. |
+| Crop Year – Old | Old = 2024-25. |
+| Curcumin Priority | Use the CURCUMIN column value first. Use remarks only when the column is blank. |
 | Holding Period | From purchase month to sale month using FIFO. |
 | Holding Cost | ₹90 per quintal per month. |
 | Polishing Cost | ₹150 per quintal, applied once. |
-| Old Crop | Any crop year before 2025–26. |
+| Old Crop Reporting | Old-crop stock is reported separately. |
 
 Exact calculation formulas, edge cases and unresolved rules will be documented in the project decision log.
 
@@ -523,7 +559,20 @@ The required public data period starts on 1 December 2025 and continues to the l
 - If the previous trading day's price is used for comparison, document and count such cases.
 - Record the exact steps required to reproduce public data collection.
 
-### 8.4 Public Data Quality Documentation
+### 8.4 Market Price Benchmark Application
+
+Public market data will be checked to determine whether Finger and Bulb prices are reported separately.
+
+- If separate Finger and Bulb prices are available, each variety will use its respective Erode modal benchmark.
+- If the public data does not separate the varieties, the Erode modal price will be used as the Finger benchmark.
+- In that case, the Bulb benchmark will be calculated as 88% of the Erode modal price.
+- Finger and Bulb comparisons will always be presented separately.
+- Mixed lots will be classified as Bulb.
+- The source, market date, available variety information and benchmark calculation will be recorded.
+
+The 88% Bulb benchmark is an agreed fallback rule, not a claim that the public source publishes a separate Bulb price.
+
+### 8.5 Public Data Quality Documentation
 
 The repository and data quality note will contain:
 
@@ -600,7 +649,7 @@ The following proposed checks will be used to demonstrate that the main Release 
 | ID | Requirement | Proposed Acceptance Check | Expected Evidence |
 |---|---|---|---|
 | AT-01 | Monthly ingestion | Process all twelve supplied monthly files. | Run log listing each file and its input row count. |
-| AT-02 | Row reconciliation | Reconcile loaded, corrected and set-aside rows to original input rows. | Monthly reconciliation report with zero unexplained rows. |
+| AT-02 | Row reconciliation | Reconcile input rows to rows used as-is, rows used after correction and rows excluded; record an exclusion reason for every excluded row. | Per-file reconciliation report with zero unexplained rows and exclusion counts by reason. |
 | AT-03 | Unit standardization | Test known kg/bag and rate conversion examples against approved rules. | Automated test results and documented conversion rules. |
 | AT-04 | Data validation | Introduce invalid dates, non-positive quantities and invalid price ranges in test data. | Expected validation failures and issue records. |
 | AT-05 | Market data | Check price ordering, units, duplicates and missing dates. | Market data quality report and source log. |
@@ -611,6 +660,7 @@ The following proposed checks will be used to demonstrate that the main Release 
 | AT-10 | Reproducibility | Run the pipeline from a clean environment using the documented command. | Successful run log and consistent output checks. |
 | AT-11 | Dashboard usability | Check dashboard load time and phone-screen layout. | Recorded performance result and visual review. |
 | AT-12 | Reporting | Compare monthly output fields with the client report format and confirm findings report length. | Sample monthly report and findings report of no more than six pages. |
+| AT-13 | Confirmed client rules | Test mixed-lot classification, New/Old crop mapping, curcumin source priority and separate Finger/Bulb benchmark calculations. | Automated test results and documented application of all confirmed client rules. |
 
 Acceptance evidence will be reviewed with the project team and client. Thresholds and any exceptions will be agreed before final sign-off.
 
@@ -637,14 +687,21 @@ The following questions require confirmation before the related implementation d
 
 | No. | Open Point | Responsible Contact | Due / Timing |
 |---|---|---|---|
-| 1 | Whether Agmarknet reports Erode finger and bulb prices separately, and what benchmark should be used if it does not. | Karthikeyan S | 19 December |
-| 2 | How mixed finger-bulb lots should be classified. | Muthu R | Before loading |
-| 3 | Whether New and Old crop labels can be mapped to specific crop years. | Revathi V | Before loading |
-| 4 | Which curcumin value should be used when it appears in both the CURCUMIN column and remarks. | Karthikeyan S | 22 December |
-| 5 | Where buyer payment dates are recorded and how missing payment dates should be treated. | Client contact / Accounts | To be confirmed |
-| 6 | Confirm the intended analytical use and benchmark role of Nizamabad market data in Release 1.0, since the current purchase comparison rules refer to Erode modal prices. | Client / Project Lead | Before market analysis build |
+| 1 | Where buyer payment dates are recorded and how missing payment dates should be treated. | Client contact / Accounts | To be confirmed |
+| 2 | Confirm the intended analytical use and benchmark role of Nizamabad market data in Release 1.0, since the current purchase comparison rules use Erode modal prices. | Client / Project Lead | Before market analysis build |
 
-These questions will be raised through the Team Workspace and documented in the project decision log.
+### 14.1 Confirmed Client Clarifications
+
+The following rules were confirmed by the client in the Client Portal review response:
+
+1. Finger and Bulb turmeric must be priced and compared separately.
+2. When public market data does not distinguish Finger and Bulb, use the Erode modal price for Finger and 88% of that price for Bulb.
+3. Mixed lots must be classified as Bulb.
+4. New crop maps to 2025-26 and Old crop maps to 2024-25.
+5. The CURCUMIN column takes priority; remarks are used only when the column is blank.
+6. Every input row must be accounted for, including used rows, excluded rows and the reason for each exclusion.
+
+These confirmed rules will be applied consistently in data validation, standardization, market comparison and reporting.
 
 Any open point not resolved by its due date will be included in the Friday status note.
 
@@ -710,7 +767,7 @@ The following table defines the roles and responsibilities of the team members w
 | Item | Details |
 |---|---|
 | Document | HarvestIQ Phase 1 – Technical Design Document |
-| Version | 1.0 Draft – Revised for Team Review |
-| Status | Pending Team Review and Client Approval |
+| Version | 1.1 – Revised for Client Review |
+| Status | Revised – Pending Client Approval |
 | Repository Location | docs/design.md |
-| Last Updated | 14 December 2026 |
+| Last Updated | 17 December 2026 |
