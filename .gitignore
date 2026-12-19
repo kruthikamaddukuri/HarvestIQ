@@ -221,3 +221,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# HarvestIQ confidential client data
+data/
+
+# Generated validation reports
+outputs/validation/
+
+# Local Excel temporary files
+~$*.xlsx
+~$*.xls
