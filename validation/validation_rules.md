@@ -1,183 +1,327 @@
-
 # HarvestIQ Phase 1 - Data Validation Rules
 
 ## 1. Purpose
 
-This document defines the validation rules for the monthly transaction files received from Bhavani Turmeric Traders, Erode.
+This document defines the data validation rules for monthly transaction files received from Bhavani Turmeric Traders, Erode.
 
-The purpose is to ensure that all transaction data is checked, errors are identified, corrections are documented, and every input row is accounted for before the data is used for analysis.
+The purpose is to validate transaction data, identify missing and inconsistent values, detect duplicate and possible test records, document corrections and exclusions, and account for every input row.
+
+The validation framework is based on the Bhavani Turmeric Traders BRD v1.0, approved project design, and the observed structure of the twelve monthly source files.
 
 ## 2. Validation Objectives
 
 The validation process aims to:
 
-- Check every column in the monthly transaction files.
-- Identify missing, invalid and inconsistent values.
-- Detect duplicate and test records.
-- Check transaction dates and crop-year information.
-- Validate quantities, units and rates.
-- Apply the client's confirmed business rules.
-- Record every correction and exclusion with a reason.
-- Protect personal information in logs and reports.
-- Produce a validation result for every monthly file.
+- Validate all 18 columns in the source files.
+- Identify missing and invalid values.
+- Detect exact duplicate records.
+- Identify possible test and sample records.
+- Check transaction dates, quantities, units and rates.
+- Apply confirmed client business rules.
+- Record corrections and exclusions with reasons.
+- Protect confidential party information.
+- Generate validation reports for every monthly file.
+- Reconcile all input rows with their processing status.
 
-## 3. Validation Approach
+## 3. Input Data and Schema
 
-Each monthly transaction file will be checked before it is used for analysis.
+The source dataset contains twelve monthly CSV files covering December 2025 to November 2026.
 
-The validation process will follow these steps:
+The observed source schema contains 18 columns:
 
-1. Read the original monthly file.
-2. Record the total number of input rows.
-3. Check the required columns and their values.
-4. Identify missing and invalid records.
-5. Detect duplicate and test records.
-6. Apply only documented corrections.
-7. Assign a status to every input row.
-8. Record the reason for every excluded row.
-9. Generate a validation report.
-10. Reconcile the final row counts with the original file.
+1. TXN_DATE
+2. TYPE
+3. TXN_NO
+4. PARTY_CODE
+5. PARTY_NAME
+6. MOBILE
+7. VILLAGE
+8. VARIETY
+9. GRADE
+10. QTY
+11. UNIT
+12. RATE
+13. AMOUNT
+14. CROP_YEAR
+15. CURCUMIN
+16. MARKET
+17. PAY_DATE
+18. REMARKS
 
-Every input row must receive one of the following statuses:
+All twelve source files have been processed by the central validation pipeline.
 
-- `used_as_is`
-- `used_after_correction`
-- `excluded`
+## 4. Column-Level Validation Rules
 
-## 4. Validation Rules
-
-The following rules will be applied to every column in the monthly transaction files.
-
-| Column Name | Validation Rule | Action if Invalid |
+| Column | Validation rule | Action |
 |---|---|---|
-| TXN_DATE | Must contain a valid date and must not be empty. | Exclude if unusable; record reason. |
-| TYPE | Must contain a recognised transaction type, such as Purchase or Sale. | Exclude if transaction type cannot be identified. |
-| PARTY_NAME | Must not be empty for records where party identification is required. | Flag or exclude if required information is missing. |
-| MOBILE | Check the format when a mobile number is provided. Do not expose the number in logs or reports. | Flag invalid value; protect personal information. |
-| VARIETY | Must identify the turmeric variety. Supported categories include Finger, Bulb and Mixed. | Flag missing or unrecognised values. |
-| GRADE | Check that the value is recorded in an accepted format when provided. | Flag missing or inconsistent values. |
-| QTY | Must be numeric and greater than zero. | Exclude if quantity is unusable. |
-| UNIT | Must contain a recognised quantity unit. | Correct only when the conversion is clear; otherwise exclude. |
-| RATE | Must be numeric and greater than zero. Check the rate against the client's business rules. | Flag invalid or unusual rates. |
-| CROP_YEAR | Must follow the agreed crop-year format. | Correct only when supported by source information. |
-| CURCUMIN | Must be numeric when provided. The CURCUMIN column takes priority over remarks. | Flag invalid values and review the source record. |
+| TXN_DATE | Must contain a valid transaction date and must not be blank. | Flag invalid dates. |
+| TYPE | Must identify the transaction type. | Flag unrecognised values. |
+| TXN_NO | Transaction identifier must be present. | Flag missing or repeated identifiers. |
+| PARTY_CODE | Check party code when available. | Flag missing values for review. |
+| PARTY_NAME | Check whether party information is available. | Protect personal information in reports. |
+| MOBILE | Check mobile format when provided. | Flag invalid values and redact in reports. |
+| VILLAGE | Check village information when provided. | Flag missing values for review. |
+| VARIETY | Identify Finger, Bulb or Mixed categories. | Standardise known variations and flag unclear values. |
+| GRADE | Check grade information. | Standardise known variations and flag unclear values. |
+| QTY | Must be numeric and greater than zero. | Flag invalid quantities. |
+| UNIT | Check recognised units such as Bags, Qtl and Kg. | Flag unrecognised units. |
+| RATE | Must be numeric and positive. | Flag invalid or unusual rates. |
+| AMOUNT | Must be numeric and positive. | Flag invalid amounts. |
+| CROP_YEAR | Check crop-year information against agreed mapping. | Flag missing or unclear values. |
+| CURCUMIN | Must be numeric when a numeric value is supplied. | Review unclear values. |
+| MARKET | Check market or transaction source when provided. | Flag missing values for review. |
+| PAY_DATE | Check payment date when provided. | Flag invalid dates. |
+| REMARKS | Preserve additional transaction information. | Review unclear descriptions. |
+
+### 4.1 General Checks
+
+The validation process checks:
+
+- Missing values.
+- Blank and whitespace-only values.
+- Expected column names.
+- Missing columns.
+- Extra columns.
+- Data types.
+- Numeric values where applicable.
+- Unrecognised text values.
+
+A missing required column must be reported as a failure.
+
+### 4.2 Missing Value Classification
+
+The initial implementation uses two groups.
+
+**Required fields:**
+
+- TXN_NO
+- TXN_DATE
+- TYPE
+- VARIETY
+- GRADE
+- QTY
+- UNIT
+- RATE
+- AMOUNT
+
+**Optional or review fields:**
+
+- PARTY_CODE
+- PARTY_NAME
+- MOBILE
+- VILLAGE
+- MARKET
+- PAY_DATE
+- REMARKS
+- CROP_YEAR
+- CURCUMIN
+
+Missing required values are marked FAIL.
+
+Missing optional values are marked REVIEW rather than automatically treated as errors.
+
+This classification is provisional and must be confirmed against transaction-specific business requirements.
 
 ## 5. Business Rule Validation
-
-The following confirmed client rules must be applied during validation.
 
 ### 5.1 Variety Rules
 
 - Finger and Bulb must be treated as separate varieties.
-- Mixed lots must be treated as Bulb.
+- Mixed lots must be treated as Bulb according to the client rule.
+- Known source variations must be mapped to standard categories.
 - Finger and Bulb prices must not be compared using the same benchmark when separate prices are available.
 - If public market data does not distinguish Finger and Bulb:
   - Finger benchmark = Erode modal price.
   - Bulb benchmark = 88% of Erode modal price.
 
-### 5.2 Crop-Year Rules
+### 5.2 Grade Rules
+
+- Standardise grades into Polished and Unpolished categories.
+- Known variations such as Pol, P, Raw and UP must be mapped according to the approved mapping.
+- Unrecognised values must be flagged for review.
+
+### 5.3 Crop-Year Rules
 
 - New crop = 2025-26.
 - Old crop = 2024-25.
 - Crop-year classification must follow the client's confirmed mapping.
 - Old crop records must remain separately identifiable.
+- Missing crop-year values must be reviewed.
 
-### 5.3 Curcumin Rules
+### 5.4 Curcumin Rules
 
 - The CURCUMIN column takes priority over remarks.
-- Remarks should be used to identify curcumin information only when the CURCUMIN column is blank.
-- Any value extracted from remarks must be documented as a correction or derived value.
+- Remarks should be used to identify curcumin information only when CURCUMIN is blank.
+- Values extracted from remarks must be documented.
+- Unclear descriptions such as "high" must not be converted into numeric values without an approved interpretation.
 
-### 5.4 Quantity and Rate Rules
+### 5.5 Quantity and Unit Rules
 
 - Standardise quantities into quintals.
 - One quintal = 100 kg.
 - One bag = 70 kg unless the source record states otherwise.
+- Recognised units include Bags, Qtl and Kg.
+- Unit conversions must be documented.
+- Original quantities and units must remain traceable.
+
+### 5.6 Rate Rules
+
 - Rate must be numeric and positive.
-- The client's rate rule must be checked against the source unit before conversion or comparison.
+- A rate under Rs. 300 is treated as a per-kg rate according to the client's rule.
+- Rate basis must be checked before conversion.
+- Per-kg rates must be converted to per-quintal rates using the documented conversion rule.
+- Unusual rates must be flagged rather than silently corrected.
 
-## 6. Duplicate and Test Row Checks
+## 6. Duplicate Validation
 
-Every monthly file must be checked for duplicate and test records.
+### 6.1 Exact Duplicate Checks
 
-### 6.1 Duplicate Checks
+The current duplicate validation module:
 
-- Identify records that appear more than once.
-- Compare relevant transaction fields before classifying a record as a duplicate.
-- Do not automatically remove records only because some values are identical.
-- Keep a separate record of duplicate rows.
-- Record the reason for setting aside each confirmed duplicate.
+- Identifies records where all column values match another record.
+- Creates a separate duplicate records report.
+- Records the source file and original source row number.
+- Assigns a duplicate group ID.
+- Records duplicate group size.
+- Provides the reason for identification.
+- Marks records as PENDING_MANUAL_REVIEW.
+- Redacts party names and mobile numbers.
 
-### 6.2 Test Row Checks
+Exact duplicate detection does not automatically confirm that a transaction should be excluded.
 
-- Identify sample, test or demonstration records.
-- Check suspicious records against the source file.
-- Do not include confirmed test records in business analysis.
-- Maintain a separate list of excluded test rows with reasons.
+### 6.2 Potential Duplicate Checks
 
-## 7. Row Reconciliation
+Potential duplicates should be identified separately by comparing relevant transaction fields, including:
 
-Every row received from the client must be accounted for.
+- TXN_DATE
+- TYPE
+- VARIETY
+- GRADE
+- QTY
+- UNIT
+- RATE
 
-Each row must have one of these statuses:
+Records with similar transaction details require manual review.
 
-- `used_as_is`
-- `used_after_correction`
-- `excluded`
+Potential duplicate detection is not yet implemented.
 
-For every monthly file, record:
+## 7. Test Record Validation
 
-- Total input rows.
-- Rows used without correction.
-- Rows used after correction.
-- Rows excluded.
-- Reason for every excluded row.
+Possible test-related keywords include:
 
-The following reconciliation must always hold:
+- test
+- testing
+- sample
+- demo
+- dummy
+- training
+- trial
+- placeholder
+- mock
+- fake
+
+The test record validation module:
+
+- Searches text columns for configured keywords.
+- Does not scan PARTY_NAME and MOBILE.
+- Records matched keywords.
+- Records matched source columns.
+- Preserves source row numbers.
+- Provides an exclusion reason for review.
+- Marks candidates as PENDING_MANUAL_CONFIRMATION.
+- Redacts sensitive fields.
+
+Keyword detection alone is not sufficient evidence for exclusion.
+
+The latest pipeline execution detected zero candidates across the twelve input files. This means no configured keywords were detected; it does not independently prove that no test records exist.
+
+## 8. Row Reconciliation
+
+Every source row must be accounted for.
+
+Allowed statuses:
+
+- used_as_is
+- used_after_correction
+- excluded
+- pending_review
+
+The reconciliation register contains:
+
+- Source file name.
+- Source row number.
+- Record status.
+- Correction details.
+- Exclusion reason.
+- Review notes.
+- Validation issue.
+
+### 8.1 Mandatory Reason Checks
+
+- Every used_after_correction row must contain correction details.
+- Every excluded row must contain an exclusion reason.
+- Unresolved records must remain pending_review.
+- No record should be silently deleted or ignored.
+
+### 8.2 Reconciliation Formula
+
+After manual review is complete:
 
 Total Input Rows = Used as-is + Used after correction + Excluded
 
-No input row should be silently deleted or ignored.
+Reconciliation status must be PASS only when every input row has a valid final status and all counts match.
 
-## 8. Validation Reporting
+The current pipeline creates an initial reconciliation register. All records remain pending_review until manually classified.
 
-A validation report must be generated for every monthly file.
+## 9. Validation Reports
 
-The report should include:
+The pipeline generates the following reports:
 
-- Monthly file name.
-- Total input row count.
-- Column-level validation results.
-- Missing value counts.
-- Invalid value counts.
-- Duplicate row count.
-- Test row count.
-- Corrected row count.
-- Excluded row count.
-- Reasons for corrections and exclusions.
-- Final row reconciliation result.
+1. file_summary.csv
+2. column_validation_report.csv
+3. missing_values_report.csv
+4. duplicate_summary.csv
+5. duplicate_records.csv
+6. test_records_summary.csv
+7. test_record_candidates.csv
+8. row_reconciliation.csv
+9. reconciliation_summary.csv
 
-Validation results must be generated every time the pipeline runs.
+Reports are saved in:
 
-## 9. Data Privacy
+outputs/validation/
 
-- Farmer and party personal information must not be exposed in logs.
-- Mobile numbers must not appear in validation reports.
-- Use anonymised identifiers or codes for analysis.
-- Do not upload raw client files to GitHub.
-- Do not commit personal or confidential client information.
-- Keep original client files secure.
+Validation results are generated when the central pipeline runs.
 
-## 10. Acceptance Criteria
+The reports must be checked before being shared to ensure personal information is not exposed.
 
-The validation task will be considered complete when:
+## 10. Data Privacy
 
-1. Every column in the monthly transaction file has at least one documented validation rule.
-2. Validation checks run on every file load.
-3. A validation result is printed for every column.
-4. Duplicate and test rows are identified and listed.
-5. Each excluded row has a written reason.
-6. Every input row has a valid processing status.
-7. Row reconciliation matches the original input count.
-8. Personal information is protected in logs and reports.
-9. The validation process follows the confirmed client business rules.
+- Party names and mobile numbers must not appear in shared validation reports.
+- Sensitive fields must be redacted in duplicate and test candidate reports.
+- Raw client data must not be uploaded to GitHub.
+- Confidential data must not be committed.
+- Original source files must remain unchanged.
+- Generated reports must be checked for sensitive information before sharing.
+
+## 11. Error Handling
+
+The validation process must:
+
+- Identify unreadable files.
+- Report missing required columns.
+- Report invalid values.
+- Distinguish errors from warnings and review items.
+- Preserve original source data.
+- Avoid silently dropping records.
+- Record processing errors.
+- Stop further processing when a required validation condition fails.
+
+### 11.1 Fail-Stop Verification
+
+The central pipeline was tested using a temporary CSV file with a missing required column (REMARKS).
+
+Observed result:
+
+- The file was identified as FAIL.
+- The missing column
