@@ -1,4 +1,4 @@
-# HarvestIQ Phase 1 - Data Validation Rules
+# HarvestIQ Phase 1 – Data Validation Rules
 
 ## 1. Purpose
 
@@ -52,26 +52,28 @@ All twelve source files have been processed by the central validation pipeline.
 
 ## 4. Column-Level Validation Rules
 
-| Column | Validation rule | Action |
+The following checks are implemented in the current validation framework for all 18 source columns.
+
+| Column | Implemented validation check | Current action |
 |---|---|---|
-| TXN_DATE | Must contain a valid transaction date and must not be blank. | Flag invalid dates. |
-| TYPE | Must identify the transaction type. | Flag unrecognised values. |
-| TXN_NO | Transaction identifier must be present. | Flag missing or repeated identifiers. |
-| PARTY_CODE | Check party code when available. | Flag missing values for review. |
-| PARTY_NAME | Check whether party information is available. | Protect personal information in reports. |
-| MOBILE | Check mobile format when provided. | Flag invalid values and redact in reports. |
-| VILLAGE | Check village information when provided. | Flag missing values for review. |
-| VARIETY | Identify Finger, Bulb or Mixed categories. | Standardise known variations and flag unclear values. |
-| GRADE | Check grade information. | Standardise known variations and flag unclear values. |
-| QTY | Must be numeric and greater than zero. | Flag invalid quantities. |
-| UNIT | Check recognised units such as Bags, Qtl and Kg. | Flag unrecognised units. |
-| RATE | Must be numeric and positive. | Flag invalid or unusual rates. |
-| AMOUNT | Must be numeric and positive. | Flag invalid amounts. |
-| CROP_YEAR | Check crop-year information against agreed mapping. | Flag missing or unclear values. |
-| CURCUMIN | Must be numeric when a numeric value is supplied. | Review unclear values. |
-| MARKET | Check market or transaction source when provided. | Flag missing values for review. |
-| PAY_DATE | Check payment date when provided. | Flag invalid dates. |
-| REMARKS | Preserve additional transaction information. | Review unclear descriptions. |
+| TXN_DATE | Checks date values against supported date formats. | Invalid dates are marked FAIL. |
+| TYPE | Checks text field completeness. | Missing required values are marked FAIL. |
+| TXN_NO | Checks transaction identifier completeness. | Missing required values are marked FAIL. |
+| PARTY_CODE | Checks text values and blank entries. | Blank values are marked REVIEW. |
+| PARTY_NAME | Checks text field completeness. | Missing values are flagged according to required-field rules. |
+| MOBILE | Checks observed mobile number formats. | Observed 11-digit values are marked REVIEW pending prefix confirmation. |
+| VILLAGE | Checks text values and blank entries. | Blank values are marked REVIEW. |
+| VARIETY | Checks text field completeness. | Missing required values are marked FAIL. |
+| GRADE | Checks text field completeness. | Missing required values are marked FAIL. |
+| QTY | Checks numeric values. | Non-numeric values are marked FAIL; negative values are marked REVIEW. Zero is currently allowed. |
+| UNIT | Checks values against the accepted unit list. | Unrecognised units are marked REVIEW. |
+| RATE | Checks numeric values. | Non-numeric values are marked FAIL; negative values are marked REVIEW. Zero is currently allowed. |
+| AMOUNT | Checks numeric values. | Non-numeric values are marked FAIL; negative values are marked REVIEW. Zero is currently allowed. |
+| CROP_YEAR | Checks recognised crop-year labels and formats. | Year-only 2026 values are marked REVIEW pending confirmation. |
+| CURCUMIN | Checks numeric, percentage and descriptive values. | Unclear or unsupported values are marked REVIEW. |
+| MARKET | Checks text values and blank entries. | Blank values are marked REVIEW. |
+| PAY_DATE | Checks supported date formats. | Invalid dates are marked REVIEW; blank payment dates are allowed. |
+| REMARKS | Checks text values and blank entries. | Blank values are marked REVIEW. |
 
 ### 4.1 General Checks
 
@@ -122,6 +124,17 @@ Missing optional values are marked REVIEW rather than automatically treated as e
 
 This classification is provisional and must be confirmed against transaction-specific business requirements.
 
+### 4.3 Validation Status Definitions
+
+The validation framework uses the following statuses:
+
+- PASS: The configured validation check passed.
+- REVIEW: The value requires manual or business confirmation.
+- FAIL: A required validation condition failed.
+- ERROR: A processing or file-reading error occurred.
+
+A REVIEW result does not automatically mean that the source value is incorrect.
+
 ## 5. Business Rule Validation
 
 ### 5.1 Variety Rules
@@ -134,11 +147,15 @@ This classification is provisional and must be confirmed against transaction-spe
   - Finger benchmark = Erode modal price.
   - Bulb benchmark = 88% of Erode modal price.
 
+**Implementation status:** Business rules documented. Full variety standardisation and business-rule enforcement remain subject to implementation and verification.
+
 ### 5.2 Grade Rules
 
 - Standardise grades into Polished and Unpolished categories.
 - Known variations such as Pol, P, Raw and UP must be mapped according to the approved mapping.
 - Unrecognised values must be flagged for review.
+
+**Implementation status:** Text completeness checks are implemented. Full grade standardisation is pending.
 
 ### 5.3 Crop-Year Rules
 
@@ -148,12 +165,16 @@ This classification is provisional and must be confirmed against transaction-spe
 - Old crop records must remain separately identifiable.
 - Missing crop-year values must be reviewed.
 
+**Implementation status:** Recognised labels are checked. Year-only 2026 values remain REVIEW pending business confirmation.
+
 ### 5.4 Curcumin Rules
 
 - The CURCUMIN column takes priority over remarks.
 - Remarks should be used to identify curcumin information only when CURCUMIN is blank.
 - Values extracted from remarks must be documented.
 - Unclear descriptions such as "high" must not be converted into numeric values without an approved interpretation.
+
+**Implementation status:** Numeric, percentage and descriptive values are checked. Extraction from remarks and approved interpretation of descriptive values require further implementation or confirmation.
 
 ### 5.5 Quantity and Unit Rules
 
@@ -164,13 +185,27 @@ This classification is provisional and must be confirmed against transaction-spe
 - Unit conversions must be documented.
 - Original quantities and units must remain traceable.
 
+**Implementation status:** Numeric quantity and accepted-unit checks are implemented. Full quantity standardisation and conversion are pending.
+
 ### 5.6 Rate Rules
 
-- Rate must be numeric and positive.
+- Rate must be numeric and positive according to the client business rule.
 - A rate under Rs. 300 is treated as a per-kg rate according to the client's rule.
 - Rate basis must be checked before conversion.
 - Per-kg rates must be converted to per-quintal rates using the documented conversion rule.
 - Unusual rates must be flagged rather than silently corrected.
+
+**Implementation status:** Numeric validation is implemented. Negative values are marked REVIEW and zero is currently allowed. Rate-basis interpretation and conversion are pending.
+
+### 5.7 Amount Rules
+
+- Amount must be numeric.
+- Invalid numeric values must be flagged.
+- Negative values are marked REVIEW by the current implementation.
+- Zero is currently allowed.
+- Any business-specific amount validation must be confirmed before enforcement.
+
+**Implementation status:** Numeric validation is implemented. Further business-rule checks are pending.
 
 ## 6. Duplicate Validation
 
@@ -188,6 +223,17 @@ The current duplicate validation module:
 - Redacts party names and mobile numbers.
 
 Exact duplicate detection does not automatically confirm that a transaction should be excluded.
+
+**Latest verification:**
+
+- Duplicate groups identified: 46.
+- Flagged records: 101.
+- Extra duplicate occurrences: 51.
+- Groups containing two records: 45.
+- Group containing three records: 1.
+- All flagged records remain PENDING_MANUAL_REVIEW.
+
+No duplicate records were automatically deleted.
 
 ### 6.2 Potential Duplicate Checks
 
@@ -233,7 +279,17 @@ The test record validation module:
 
 Keyword detection alone is not sufficient evidence for exclusion.
 
-The latest pipeline execution detected zero candidates across the twelve input files. This means no configured keywords were detected; it does not independently prove that no test records exist.
+The latest pipeline execution detected zero candidates across the twelve input files.
+
+This means no configured keywords were detected; it does not independently prove that no test records exist.
+
+**Latest verification:**
+
+- Files scanned: 12.
+- Total rows scanned: 2,476.
+- Test candidates detected: 0.
+- Confirmed test records: 0.
+- All monthly summaries report NO_CANDIDATES_FOUND.
 
 ## 8. Row Reconciliation
 
@@ -273,6 +329,19 @@ Reconciliation status must be PASS only when every input row has a valid final s
 
 The current pipeline creates an initial reconciliation register. All records remain pending_review until manually classified.
 
+**Latest verification:**
+
+- Total input rows: 2,476.
+- Used as-is: 0.
+- Used after correction: 0.
+- Excluded: 0.
+- Pending review: 2,476.
+- Invalid status rows: 0.
+- Missing correction details: 0.
+- Missing exclusion reasons: 0.
+
+Final manual reconciliation is pending.
+
 ## 9. Validation Reports
 
 The pipeline generates the following reports:
@@ -295,6 +364,42 @@ Validation results are generated when the central pipeline runs.
 
 The reports must be checked before being shared to ensure personal information is not exposed.
 
+### 9.1 Latest Report Verification
+
+All nine report files were generated and successfully read.
+
+| Report | Rows | Columns |
+|---|---:|---:|
+| file_summary.csv | 12 | 5 |
+| column_validation_report.csv | 216 | 5 |
+| missing_values_report.csv | 216 | 10 |
+| duplicate_summary.csv | 12 | 7 |
+| duplicate_records.csv | 101 | 24 |
+| test_records_summary.csv | 12 | 5 |
+| test_record_candidates.csv | 0 | 24 |
+| row_reconciliation.csv | 2,476 | 7 |
+| reconciliation_summary.csv | 12 | 11 |
+
+Total reports generated: 9.
+
+### 9.2 Column Validation Results
+
+- Total column checks: 216.
+- PASS results: 144.
+- REVIEW results: 72.
+- FAIL results: 0.
+
+All 18 columns have a validation result for each of the twelve monthly files.
+
+### 9.3 Missing Value Results
+
+- Total checks: 216.
+- PASS results: 120.
+- REVIEW results: 96.
+- FAIL results: 0.
+
+Missing optional values remain REVIEW and are not silently corrected.
+
 ## 10. Data Privacy
 
 - Party names and mobile numbers must not appear in shared validation reports.
@@ -303,6 +408,19 @@ The reports must be checked before being shared to ensure personal information i
 - Confidential data must not be committed.
 - Original source files must remain unchanged.
 - Generated reports must be checked for sensitive information before sharing.
+
+### 10.1 Privacy Verification
+
+The duplicate records report was inspected.
+
+Observed values:
+
+- PARTY_NAME: [REDACTED]
+- MOBILE: [REDACTED]
+
+Privacy redaction was successfully verified for the duplicate report.
+
+The test-record module also includes sensitive-field redaction. Its empty candidate report currently contains no candidate records.
 
 ## 11. Error Handling
 
@@ -324,4 +442,147 @@ The central pipeline was tested using a temporary CSV file with a missing requir
 Observed result:
 
 - The file was identified as FAIL.
-- The missing column
+- The missing column was reported.
+- Further processing for the invalid file was stopped.
+- Reports for completed checks were saved.
+- The temporary test file was removed.
+- The pipeline was run again with the twelve original monthly files.
+- All twelve original files passed the required checks.
+
+The fail-stop behaviour was successfully tested.
+
+## 12. Central Validation Pipeline
+
+The central validation pipeline is executed using:
+
+python validation/validation_data.py
+
+The pipeline performs the following steps for each input file:
+
+1. Finds supported input files.
+2. Reads file information.
+3. Runs column-level validation.
+4. Runs missing-value validation.
+5. Runs duplicate validation.
+6. Runs test-record validation.
+7. Creates the row reconciliation register.
+8. Saves validation reports.
+9. Displays the final pipeline status.
+
+The pipeline stops further processing of a file when a required column validation or required missing-value check fails.
+
+### 12.1 Latest Pipeline Execution
+
+Latest successful execution results:
+
+- Input files found: 12.
+- Files processed: 12.
+- Total input rows: 2,476.
+- Expected columns per file: 18.
+- Required checks: No failures.
+- Validation reports generated: 9.
+- Pipeline status: CENTRAL VALIDATION PIPELINE COMPLETED.
+
+The pipeline completion status indicates that required automated checks passed. It does not indicate that all REVIEW items or manual reconciliation tasks are complete.
+
+## 13. Implementation Status and Pending Work
+
+### 13.1 Implemented and Verified
+
+- Twelve monthly source files loaded.
+- Eighteen-column schema checked.
+- Column-level results generated for every file.
+- Missing-value checks executed.
+- Numeric and date validation executed.
+- Exact duplicate detection implemented.
+- Duplicate records and reasons generated.
+- Test-record keyword detection implemented.
+- Row reconciliation register generated.
+- Reconciliation summary generated.
+- Sensitive fields redacted in duplicate reports.
+- Nine output reports generated.
+- Central validation pipeline executed successfully.
+- Fail-stop behaviour tested.
+- Git changes committed on the feature/data-validation branch.
+
+### 13.2 Implemented but Requiring Business Confirmation
+
+- Required and optional field classification.
+- Observed 11-digit mobile number convention.
+- Year-only 2026 crop-year interpretation.
+- Transaction-specific missing-value requirements.
+- Interpretation of descriptive curcumin values.
+- Quantity, rate and amount business rules.
+
+### 13.3 Pending Implementation or Review
+
+- Potential duplicate detection.
+- Full variety standardisation.
+- Full grade standardisation.
+- Quantity and unit conversion.
+- Rate-basis conversion.
+- Curcumin extraction from remarks.
+- Final manual review of exact duplicate groups.
+- Manual classification of reconciliation rows.
+- Final privacy verification before sharing reports.
+- Final code review and team approval.
+
+### 13.4 Current Reconciliation Status
+
+All 2,476 input rows remain pending_review.
+
+No row has been automatically excluded or marked as used.
+
+Final reconciliation must be completed only after the relevant records have been reviewed and supported decisions have been documented.
+
+## 14. Git and Version Control
+
+The validation work is maintained on the feature branch:
+
+feature/data-validation
+
+The latest implementation commit:
+
+Commit ID: dba92c5
+
+Commit message:
+
+feat: improve data validation pipeline and reports
+
+The following files were included in the commit:
+
+- validation/column_validation.py
+- validation/duplicate_validation.py
+- validation/missing_values.py
+- validation/row_reconciliation.py
+- validation/test_records_validation.py
+- validation/validation_data.py
+- validation/validation_rules.md
+
+The raw client data and generated validation reports are excluded from version control through .gitignore.
+
+The working tree was verified as clean after the commit.
+
+## 15. Final Acceptance Checklist
+
+- [x] Twelve monthly source files loaded.
+- [x] All 18 source columns checked.
+- [x] Validation result generated for every column on every file.
+- [x] Missing-value report generated.
+- [x] Exact duplicate report generated with reasons.
+- [x] Test-record candidate report generated with headers and reasons when candidates exist.
+- [x] Row reconciliation register generated.
+- [x] Reconciliation summary generated.
+- [x] Nine report files verified.
+- [x] Fail-stop behaviour tested.
+- [x] Sensitive information redaction checked in duplicate report.
+- [ ] Business confirmation of provisional validation rules.
+- [ ] Potential duplicate detection implemented.
+- [ ] Manual review of duplicate records completed.
+- [ ] All 2,476 rows manually reconciled.
+- [ ] Final privacy review completed.
+- [ ] Final team review and approval received.
+
+**Current overall status:** The initial automated data-loading and validation framework has been implemented and successfully tested. Manual reconciliation, business-rule confirmation, and remaining review items are still pending.
+
+The task should be marked fully complete only after the outstanding acceptance items have been addressed and approved.
