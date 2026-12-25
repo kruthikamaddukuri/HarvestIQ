@@ -231,3 +231,4 @@ outputs/validation/
 # Local Excel temporary files
 ~$*.xlsx
 ~$*.xls
+reports/
