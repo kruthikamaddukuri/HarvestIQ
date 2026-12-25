@@ -221,3 +221,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# HarvestIQ sensitive project data
+data/raw/
+data/restricted/
+
+# Internal reports
+data/clean/*INTERNAL*.csv
+
+# Local generated logs
+*.log
