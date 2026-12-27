@@ -1,0 +1,39 @@
+-- Purpose: Builds a clean transaction table with standardized fields.
+-- Source: raw_transactions
+-- Output: clean_transactions
+-- Original raw data is preserved.
+
+CREATE OR REPLACE TABLE clean_transactions AS
+SELECT
+    r.*,
+    CASE UPPER(TRIM(TYPE))
+        WHEN 'PUR' THEN 'PURCHASE'
+        WHEN 'PURCHASE' THEN 'PURCHASE'
+        WHEN 'KHARID' THEN 'PURCHASE'
+        WHEN 'SALE' THEN 'SALE'
+        WHEN 'DESP' THEN 'DISPATCH'
+        ELSE 'REVIEW'
+    END AS TYPE_CLEAN,
+    TRY_CAST(TXN_DATE AS DATE) AS TXN_DATE_CLEAN,
+    CASE
+        WHEN LOWER(COALESCE(REMARKS, '')) LIKE '%mixed finger bulb%' THEN 'BULB'
+        WHEN UPPER(TRIM(VARIETY)) IN ('FINGER', 'FNGR') THEN 'FINGER'
+        WHEN UPPER(TRIM(VARIETY)) = 'BULB' THEN 'BULB'
+        WHEN UPPER(TRIM(VARIETY)) = 'GATTA' THEN 'GATTA'
+        WHEN UPPER(TRIM(VARIETY)) = 'KIZHANGU' THEN 'KIZHANGU'
+        WHEN UPPER(TRIM(VARIETY)) = 'ROOT' THEN 'ROOT'
+        WHEN UPPER(TRIM(VARIETY)) = 'VIRAL' THEN 'VIRAL'
+        ELSE 'REVIEW'
+    END AS VARIETY_CLEAN,
+    TRY_CAST(REPLACE(CAST(QTY AS VARCHAR), ',', '') AS DOUBLE) AS QTY_NUM,
+    TRY_CAST(REPLACE(CAST(RATE AS VARCHAR), ',', '') AS DOUBLE) AS RATE_NUM,
+    TRY_CAST(REPLACE(CAST(AMOUNT AS VARCHAR), ',', '') AS DOUBLE) AS AMOUNT_NUM,
+    UPPER(TRIM(UNIT)) AS UNIT_CLEAN,
+    CASE
+        WHEN UPPER(TRIM(UNIT)) = 'QTL'
+            THEN TRY_CAST(REPLACE(CAST(QTY AS VARCHAR), ',', '') AS DOUBLE)
+        WHEN UPPER(TRIM(UNIT)) = 'KG'
+            THEN TRY_CAST(REPLACE(CAST(QTY AS VARCHAR), ',', '') AS DOUBLE) / 100
+        ELSE NULL
+    END AS QTY_QTL
+FROM raw_transactions AS r;
