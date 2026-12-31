@@ -1,41 +1,139 @@
+﻿
 import pandas as pd
 import glob
 from pathlib import Path
 
-files = glob.glob("data/*.csv")
-df = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
+# 1. Load source files
+files = sorted(glob.glob("data/*.csv"))
 
-df["TYPE"] = df["TYPE"].astype(str).str.strip()
-df = df[df["TYPE"].isin(["PUR", "Purchase", "Kharid"])].copy()
+if not files:
+    raise FileNotFoundError("No CSV files found in data/")
 
-df["TXN_DATE"] = df["TXN_DATE"].astype("string").str.strip()
-iso = df["TXN_DATE"].str.match(r"^\d{4}-\d{2}-\d{2}$")
-dates = pd.Series(pd.NaT, index=df.index, dtype="datetime64[ns]")
-dates.loc[iso] = pd.to_datetime(df.loc[iso, "TXN_DATE"], format="%Y-%m-%d", errors="coerce")
-dates.loc[~iso] = pd.to_datetime(df.loc[~iso, "TXN_DATE"], format="mixed", dayfirst=True, errors="coerce")
+df = pd.concat(
+    [pd.read_csv(file) for file in files],
+    ignore_index=True
+)
+
+# 2. Filter purchase transactions
+df["TYPE"] = df["TYPE"].astype("string").str.strip()
+
+df = df[
+    df["TYPE"].isin(["PUR", "Purchase", "Kharid"])
+].copy()
+
+# 3. Parse transaction dates
+raw_date = df["TXN_DATE"].astype("string").str.strip()
+
+iso = raw_date.str.match(
+    r"^\d{4}-\d{2}-\d{2}$",
+    na=False
+)
+
+dates = pd.Series(
+    pd.NaT,
+    index=df.index,
+    dtype="datetime64[ns]"
+)
+
+dates.loc[iso] = pd.to_datetime(
+    raw_date.loc[iso],
+    format="%Y-%m-%d",
+    errors="coerce"
+)
+
+dates.loc[~iso] = pd.to_datetime(
+    raw_date.loc[~iso],
+    format="mixed",
+    dayfirst=True,
+    errors="coerce"
+)
+
 df["TXN_DATE"] = dates
 
-df["QTY"] = pd.to_numeric(df["QTY"], errors="coerce")
-df["RATE"] = pd.to_numeric(df["RATE"], errors="coerce")
-df["AMOUNT"] = pd.to_numeric(df["AMOUNT"], errors="coerce")
-unit = df["UNIT"].astype(str).str.strip().str.lower()
+# 4. Convert numeric columns
+for col in ["QTY", "RATE", "AMOUNT"]:
+    df[col] = pd.to_numeric(
+        df[col],
+        errors="coerce"
+    )
 
-df["QTY_QTL"] = df["QTY"].where(unit.eq("qtl"), df["QTY"] / 100)
-df.loc[unit.eq("bags"), "QTY_QTL"] = df.loc[unit.eq("bags"), "QTY"] * 0.7
+# 5. Normalize units and convert quantity
+unit = (
+    df["UNIT"]
+    .astype("string")
+    .str.strip()
+    .str.lower()
+)
 
-kg = df["QTY"].where(unit.eq("kg"), df["QTY"] * 70)
-kg = kg.where(~unit.eq("qtl"), df["QTY"] * 100)
-expected = (kg * df["RATE"]).where(df["RATE"] < 300, df["QTY_QTL"] * df["RATE"])
-ratio = df["AMOUNT"] / expected
-df["AMOUNT_REVIEW"] = ~ratio.between(0.95, 1.05)
+kg_factor = {
+    "bags": 70,
+    "bag": 70,
+    "kg": 1,
+    "kgs": 1,
+    "qtl": 100,
+    "quintal": 100,
+    "quintals": 100
+}
 
-df["MONTH"] = df["TXN_DATE"].dt.to_period("M").astype(str)
+qtl_factor = {
+    "bags": 0.7,
+    "bag": 0.7,
+    "kg": 0.01,
+    "kgs": 0.01,
+    "qtl": 1,
+    "quintal": 1,
+    "quintals": 1
+}
 
-valid = df.dropna(subset=["TXN_DATE", "QTY_QTL", "AMOUNT"]).copy()
-valid = valid[valid["QTY_QTL"] > 0]
+qty_kg = df["QTY"] * unit.map(kg_factor)
+df["QTY_QTL"] = df["QTY"] * unit.map(qtl_factor)
 
+# 6. Calculate expected transaction amount
+# BRD: Rate below 300 is per kg.
+# Rate 300 or above is per quintal.
+
+expected_amount = (
+    qty_kg * df["RATE"]
+).where(
+    df["RATE"] < 300,
+    df["QTY_QTL"] * df["RATE"]
+)
+
+ratio = df["AMOUNT"] / expected_amount
+
+# Flag invalid or mismatching amount calculations
+df["AMOUNT_REVIEW"] = (
+    ~ratio.between(0.95, 1.05)
+    | expected_amount.isna()
+    | expected_amount.le(0)
+)
+
+# 7. Create month column
+df["MONTH"] = (
+    df["TXN_DATE"]
+    .dt.to_period("M")
+    .astype("string")
+)
+
+# 8. Identify records usable for price calculation
+valid_condition = (
+    df["TXN_DATE"].notna()
+    & df["QTY_QTL"].notna()
+    & df["QTY_QTL"].gt(0)
+    & df["AMOUNT"].notna()
+    & df["AMOUNT"].gt(0)
+)
+
+valid = df.loc[valid_condition].copy()
+excluded = df.loc[~valid_condition].copy()
+
+# 9. Calculate weighted average purchase price
 report = (
-    valid.groupby(["MONTH", "VARIETY", "GRADE"], dropna=False)
+    valid
+    .groupby(
+        ["MONTH", "VARIETY", "GRADE"],
+        dropna=False
+    )
     .agg(
         TRANSACTION_COUNT=("AMOUNT", "size"),
         TOTAL_QTY_QTL=("QTY_QTL", "sum"),
@@ -46,17 +144,82 @@ report = (
 )
 
 report["AVG_PURCHASE_PRICE_PER_QTL"] = (
-    report["TOTAL_PURCHASE_AMOUNT"] / report["TOTAL_QTY_QTL"]
+    report["TOTAL_PURCHASE_AMOUNT"]
+    / report["TOTAL_QTY_QTL"]
 ).round(2)
 
+# 10. Create output directory
 out = Path("outputs/measures")
 out.mkdir(parents=True, exist_ok=True)
-report.to_csv(out / "average_purchase_price_preliminary.csv", index=False)
 
+# 11. Save preliminary purchase price report
+report.to_csv(
+    out / "average_purchase_price_preliminary.csv",
+    index=False
+)
+
+# 12. Save privacy-safe excluded records
+safe_columns = [
+    "TXN_DATE",
+    "TYPE",
+    "TXN_NO",
+    "VARIETY",
+    "GRADE",
+    "QTY",
+    "UNIT",
+    "RATE",
+    "AMOUNT",
+    "QTY_QTL",
+    "MONTH"
+]
+
+excluded[safe_columns].to_csv(
+    out / "purchase_records_excluded_for_review.csv",
+    "purchase_amount_review.csv",
+    index=False
+)
+
+# 13. Save privacy-safe amount review records
+amount_review = valid.loc[
+    valid["AMOUNT_REVIEW"]
+].copy()
+
+amount_review["EXPECTED_AMOUNT"] = (
+    expected_amount.loc[amount_review.index].round(2)
+)
+
+amount_review["AMOUNT_RATIO"] = (
+    ratio.loc[amount_review.index].round(3)
+)
+
+amount_review["REVIEW_STATUS"] = "PENDING INVESTIGATION"
+
+amount_review[safe_columns + [
+    "EXPECTED_AMOUNT",
+    "AMOUNT_RATIO",
+    "REVIEW_STATUS"
+]].to_csv(
+    out / "purchase_amount_review.csv",
+    index=False
+)
+
+# 14. Print summary
 print("Average Purchase Price preliminary report created.")
-print("Purchase records used:", len(valid))
+
+print("Purchase records loaded:", len(df))
+print("Records used:", len(valid))
+print("Records excluded for review:", len(excluded))
 print("Groups created:", len(report))
-print("Records with amount review flags:", int(valid["AMOUNT_REVIEW"].sum()))
-print("Saved: outputs/measures/average_purchase_price_preliminary.csv")
+
+print(
+    "Records with amount review flags:",
+    int(valid["AMOUNT_REVIEW"].sum())
+)
+
+print(
+    "Saved:",
+    out / "average_purchase_price_preliminary.csv"
+)
+
 print("\nFirst 10 rows:")
 print(report.head(10).to_string(index=False))
