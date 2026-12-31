@@ -1,0 +1,10 @@
+Metric,Value
+Monthly files loaded,12
+Original rows,2476
+Duplicate rows removed,51
+Rows after duplicate removal,2425
+Invalid transaction dates,1442
+Invalid quantities,0
+Invalid rates,0
+Invalid amounts,0
+Amount mismatch flags,1785

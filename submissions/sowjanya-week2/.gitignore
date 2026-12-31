@@ -1,0 +1,16 @@
+# Private original transaction files
+data/raw/*.csv
+
+# Private combined transaction data
+data/processed/*.csv
+
+# Python temporary files
+__pycache__/
+*.pyc
+
+# Virtual environments
+.venv/
+venv/
+
+# Private environment settings
+.env

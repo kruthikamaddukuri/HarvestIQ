@@ -1,0 +1,13 @@
+file_name,original_rows,loaded_rows,set_aside_rows,difference,status
+BTT_book_2025_12.csv,153,153,0,0,PASS
+BTT_book_2026_01.csv,209,209,0,0,PASS
+BTT_book_2026_02.csv,274,274,0,0,PASS
+BTT_book_2026_03.csv,309,309,0,0,PASS
+BTT_book_2026_04.csv,320,320,0,0,PASS
+BTT_book_2026_05.csv,311,311,0,0,PASS
+BTT_book_2026_06.csv,280,280,0,0,PASS
+BTT_book_2026_07.csv,196,196,0,0,PASS
+BTT_book_2026_08.csv,125,125,0,0,PASS
+BTT_book_2026_09.csv,109,109,0,0,PASS
+BTT_book_2026_10.csv,86,86,0,0,PASS
+BTT_book_2026_11.csv,104,104,0,0,PASS
