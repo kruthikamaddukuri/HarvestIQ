@@ -87,3 +87,31 @@ Additional inputs:
 - Do not include Desp in purchase or sale calculations until confirmed.
 - Keep buyer identification in outputs using PARTY_CODE only.
 - Document unresolved business confirmations.
+## 7. Client-Confirmed Variety, Grade and Crop Rules
+
+### 7.1 Grade Mapping (Preliminary Client Confirmation)
+
+| Source GRADE | Standard Classification | Status |
+|---|---|---|
+| P | Polished | Preliminary confirmation |
+| Pol | Polished | Preliminary confirmation |
+| Polished | Polished | Preliminary confirmation |
+| UP | Unpolished | Preliminary confirmation |
+| Unpol | Unpolished | Preliminary confirmation |
+| Unpolished | Unpolished | Preliminary confirmation |
+| Raw | Separate category | Pending Muthu R. confirmation |
+
+The grade mapping was communicated by Karthikeyan S. Final cross-check with Muthu R. (Godown In-charge) is pending.
+
+### 7.2 Variety and Crop Rules
+
+- Finger and Bulb classification follows the VARIETY field.
+- Mixed Finger-Bulb lots are classified as Bulb.
+- New crop year is 2025-26.
+- Desp remains a separate review category and is excluded from purchase price, sale price and holding gain calculations until confirmed by Muthu R.
+
+### 7.3 Pending Confirmations
+
+- Final classification of Raw.
+- Final cross-check of grade mappings with Muthu R.
+- Desp transaction meaning and treatment.
