@@ -175,9 +175,9 @@ safe_columns = [
 
 excluded[safe_columns].to_csv(
     out / "purchase_records_excluded_for_review.csv",
-    "purchase_amount_review.csv",
     index=False
 )
+
 
 # 13. Save privacy-safe amount review records
 amount_review = valid.loc[

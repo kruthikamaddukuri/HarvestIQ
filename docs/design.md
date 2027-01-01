@@ -506,6 +506,34 @@ This example demonstrates the proposed calculation structure only. The chargeabl
 
 Exact calculation formulas, edge cases and unresolved rules will be documented in the project decision log.
 
+### 7.7 SQL Implementation and Result Tables
+
+The following SQL files implement the preliminary business measures using the standardized transaction dataset at `data/clean/transactions_standardized.csv`.
+
+| Business Measure | SQL File | Result Table |
+|---|---|---|
+| Average Purchase Price | `sql/average_purchase_price.sql` | `average_purchase_price_preliminary.csv` |
+| Average Sale Price | `sql/average_sale_price.sql` | `average_sale_price_preliminary.csv` |
+| Buyer Payment Delay | `sql/buyer_payment_delay.sql` | `buyer_payment_delay_preliminary.csv` |
+| Monthly Stock Movement | `sql/monthly_stock_movement.sql` | `monthly_stock_movement_preliminary.csv` |
+
+**Implementation notes:**
+
+- Purchase calculations include PUR, Purchase and Kharid transaction categories.
+- Sale calculations include SALE and Sale transaction categories.
+- Desp transactions are excluded pending client confirmation.
+- Transaction quantities are standardized to quintals before calculation.
+- Multiple transaction-date formats are handled during SQL date parsing.
+- Amount reconciliation flags are retained for review in purchase and sale calculations.
+- Payment delay calculations exclude missing payment dates, invalid sale dates, negative delays and missing buyer codes.
+- Monthly cumulative net movement is not treated as actual closing stock because verified opening stock is not available.
+
+**Pending measure implementation:**
+
+Holding Gain SQL implementation remains pending until market benchmark coverage, FIFO allocation inputs, transaction classifications and applicable business rules are confirmed. Actual month-end stock calculation also requires verified opening stock and any applicable stock adjustments.
+
+All preliminary result tables must be reviewed before being treated as final client-approved business measures.
+
 ## 8. Public Market Data Integration
 
 ### 8.1 Data Sources

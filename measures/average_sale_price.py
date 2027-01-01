@@ -101,6 +101,8 @@ ratio = df["AMOUNT"] / expected_amount
 
 df["AMOUNT_REVIEW"] = (
     ~ratio.between(0.95, 1.05)
+    | expected_amount.isna()
+    | expected_amount.le(0)
 )
 
 # 7. Create month column
