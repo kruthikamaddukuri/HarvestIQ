@@ -231,3 +231,17 @@ data/clean/*INTERNAL*.csv
 
 # Local generated logs
 *.log
+
+# Local Excel temporary files
+~$*.xlsx
+~$*.xls
+
+# Python cache files
+__pycache__/
+*.pyc
+
+# HarvestIQ sensitive project data
+data/
+
+# Generated reports and outputs
+outputs/

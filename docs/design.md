@@ -1,4 +1,4 @@
-
+﻿
 # HarvestIQ Phase 1
 ## Data Foundation and Market Analytics
 
@@ -9,7 +9,7 @@
 | Release | 1.0 |
 | Document Type | Technical Design Document |
 | Document Version | 1.0 |
-| Status | Draft – Pending Client Approval |
+| Status | Draft â€“ Pending Client Approval |
 | Prepared By | Project Team, LogicVeda Technologies |
 | Reference BRD | LV/DEL/BRD/2026-155, Version 1.0 |
 | Date | 14 December 2026 |
@@ -31,7 +31,7 @@ The following units were identified in the 12 monthly source files:
 |---|---|---|
 | Qtl | No conversion | Qtl |
 | Kg | Quantity / 100 | Qtl |
-| Bags | Quantity × 0.70 | Qtl |
+| Bags | Quantity Ã— 0.70 | Qtl |
 
 One bag is treated as 70 kg unless otherwise stated, according to the BRD.
 
@@ -457,7 +457,7 @@ The existing client report format will be used as a reference for monthly stock 
 
 The proposed monthly reconciliation for each of the four stock categories is:
 
-**Closing Stock = Opening Stock + Purchases − Sales**
+**Closing Stock = Opening Stock + Purchases âˆ’ Sales**
 
 The next month's opening stock should equal the previous month's closing stock. Any adjustment, transfer, loss or other stock movement not represented by purchase and sales entries must be identified and approved as a separate movement type; it must not be silently absorbed into the formula. The availability of such movement records must be confirmed during source profiling.
 
@@ -467,7 +467,7 @@ The holding gain analysis will evaluate the value realized from selling stock co
 
 The proposed calculation structure is:
 
-**Holding Gain = Sale Value − Purchase-Month Market Benchmark Value − Applicable Holding Costs**
+**Holding Gain = Sale Value âˆ’ Purchase-Month Market Benchmark Value âˆ’ Applicable Holding Costs**
 
 The calculation will follow these rules:
 
@@ -475,19 +475,19 @@ The calculation will follow these rules:
 2. FIFO (First In, First Out) will be applied within each turmeric type.
 3. Finger turmeric will use the Erode modal price as its benchmark.
 4. Bulb turmeric will use 88% of the Erode modal price unless separate bulb market data is published.
-5. Holding cost is ₹90 per quintal per month.
-6. Polishing adds ₹150 per quintal once, where applicable.
+5. Holding cost is â‚¹90 per quintal per month.
+6. Polishing adds â‚¹150 per quintal once, where applicable.
 7. Old-crop stock will be reported separately.
 
 The treatment of purchase-month and sale-month counting, partial quantities, and polishing applicability will be documented and confirmed before final calculation implementation.
 
-**Illustrative example only (not actual client data):** Assume 10 quintals of Finger turmeric are sold for ₹8,000 per quintal. Assume the purchase-month Erode modal benchmark was ₹7,500 per quintal, the approved holding duration is two chargeable months, and polishing applies once.
+**Illustrative example only (not actual client data):** Assume 10 quintals of Finger turmeric are sold for â‚¹8,000 per quintal. Assume the purchase-month Erode modal benchmark was â‚¹7,500 per quintal, the approved holding duration is two chargeable months, and polishing applies once.
 
-- Sale value = 10 × ₹8,000 = ₹80,000.
-- Purchase-month benchmark value = 10 × ₹7,500 = ₹75,000.
-- Holding cost = 10 × ₹90 × 2 = ₹1,800.
-- Polishing cost = 10 × ₹150 = ₹1,500.
-- Illustrative holding gain = ₹80,000 − ₹75,000 − ₹1,800 − ₹1,500 = **₹1,700**.
+- Sale value = 10 Ã— â‚¹8,000 = â‚¹80,000.
+- Purchase-month benchmark value = 10 Ã— â‚¹7,500 = â‚¹75,000.
+- Holding cost = 10 Ã— â‚¹90 Ã— 2 = â‚¹1,800.
+- Polishing cost = 10 Ã— â‚¹150 = â‚¹1,500.
+- Illustrative holding gain = â‚¹80,000 âˆ’ â‚¹75,000 âˆ’ â‚¹1,800 âˆ’ â‚¹1,500 = **â‚¹1,700**.
 
 This example demonstrates the proposed calculation structure only. The chargeable-month convention, benchmark selection, FIFO lot allocation, partial-lot handling and polishing applicability require client confirmation before the calculation is treated as final.
 
@@ -500,11 +500,70 @@ This example demonstrates the proposed calculation structure only. The chargeabl
 | Finger Benchmark | Compared with the Erode modal price. |
 | Bulb Benchmark | 88% of the Erode modal price unless separate bulb data is available. |
 | Holding Period | From purchase month to sale month using FIFO. |
-| Holding Cost | ₹90 per quintal per month. |
-| Polishing Cost | ₹150 per quintal, applied once. |
-| Old Crop | Any crop year before 2025–26. |
+| Holding Cost | â‚¹90 per quintal per month. |
+| Polishing Cost | â‚¹150 per quintal, applied once. |
+| Old Crop | Any crop year before 2025â€“26. |
 
 Exact calculation formulas, edge cases and unresolved rules will be documented in the project decision log.
+
+### 7.6.1 Client Clarifications and Confirmed Rules
+
+The following preliminary business clarifications were provided by Karthikeyan S. Final cross-checks noted below remain pending.
+
+**Grade mapping:**
+
+| Source Grade | Classification | Status |
+|---|---|---|
+| P, Pol, Polished | Polished | Preliminary confirmation |
+| UP, Unpol, Unpolished | Unpolished | Preliminary confirmation |
+| Raw | Separate category | Pending Muthu R. confirmation |
+
+**Confirmed business rules:**
+
+- Finger and Bulb classification follows the VARIETY field.
+- Mixed Finger-Bulb lots are classified as Bulb.
+- New crop year is 2025-26.
+- FIFO (First In, First Out) is accepted for holding gain allocation within each confirmed turmeric type.
+- Each lot's holding gain must be traceable and documented.
+- Holding cost is Rs. 90 per quintal per month.
+- Finger benchmark is the Erode modal price.
+- Bulb benchmark is 88% of the Erode Finger modal price unless separate public Bulb price data is available.
+
+**Pending business inputs:**
+
+- Raw grade classification and final grade mapping cross-check with Muthu R.
+- Desp transaction meaning and treatment. Desp remains separate and excluded from purchase price, sale price and holding gain calculations until confirmed.
+- Verified opening stock from the godown count is awaited from Muthu R.
+
+Actual month-end stock figures must remain on hold until verified opening stock and applicable stock adjustments are received. No opening stock value should be assumed.
+
+### 7.7 SQL Implementation and Result Tables
+
+The following SQL files implement the preliminary business measures using the standardized transaction dataset at `data/clean/transactions_standardized.csv`.
+
+| Business Measure | SQL File | Result Table |
+|---|---|---|
+| Average Purchase Price | `sql/average_purchase_price.sql` | `average_purchase_price_preliminary.csv` |
+| Average Sale Price | `sql/average_sale_price.sql` | `average_sale_price_preliminary.csv` |
+| Buyer Payment Delay | `sql/buyer_payment_delay.sql` | `buyer_payment_delay_preliminary.csv` |
+| Monthly Stock Movement | `sql/monthly_stock_movement.sql` | `monthly_stock_movement_preliminary.csv` |
+
+**Implementation notes:**
+
+- Purchase calculations include PUR, Purchase and Kharid transaction categories.
+- Sale calculations include SALE and Sale transaction categories.
+- Desp transactions are excluded pending client confirmation.
+- Transaction quantities are standardized to quintals before calculation.
+- Multiple transaction-date formats are handled during SQL date parsing.
+- Amount reconciliation flags are retained for review in purchase and sale calculations.
+- Payment delay calculations exclude missing payment dates, invalid sale dates, negative delays and missing buyer codes.
+- Monthly cumulative net movement is not treated as actual closing stock because verified opening stock is not available.
+
+**Pending measure implementation:**
+
+Holding Gain SQL implementation remains pending until the required market benchmark coverage, transaction classifications, purchase-sale lot inputs and remaining business rules are available. The FIFO allocation method has been accepted by the client and must be documented with traceable lot-level calculations. Actual month-end stock calculation remains on hold until verified opening stock and applicable stock adjustments are received.
+
+All preliminary result tables must be reviewed before being treated as final client-approved business measures.
 
 ## 8. Public Market Data Integration
 
@@ -512,9 +571,9 @@ Exact calculation formulas, edge cases and unresolved rules will be documented i
 
 The Public Market Data Guide identifies the following sources:
 
-1. CEDA Agri Market Data – a cleaned copy of Agmarknet data and a convenient starting point for historical downloads.
-2. Agmarknet Portal – original market reports useful for checking records and filling recent gaps.
-3. Open Government Data Platform (data.gov.in) – supporting market price data for verification.
+1. CEDA Agri Market Data â€“ a cleaned copy of Agmarknet data and a convenient starting point for historical downloads.
+2. Agmarknet Portal â€“ original market reports useful for checking records and filling recent gaps.
+3. Open Government Data Platform (data.gov.in) â€“ supporting market price data for verification.
 
 One primary source will be selected for the historical period. Other sources may be used to fill gaps or verify records.
 
@@ -730,8 +789,8 @@ The following table defines the roles and responsibilities of the team members w
 
 | Item | Details |
 |---|---|
-| Document | HarvestIQ Phase 1 – Technical Design Document |
-| Version | 1.0 Draft – Revised for Team Review |
+| Document | HarvestIQ Phase 1 â€“ Technical Design Document |
+| Version | 1.0 Draft â€“ Revised for Team Review |
 | Status | Pending Team Review and Client Approval |
 | Repository Location | docs/design.md |
 | Last Updated | 14 December 2026 |
