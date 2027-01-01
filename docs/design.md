@@ -506,9 +506,9 @@ This example demonstrates the proposed calculation structure only. The chargeabl
 
 Exact calculation formulas, edge cases and unresolved rules will be documented in the project decision log.
 
-### 7.6.1 Client Clarifications – Preliminary
+### 7.6.1 Client Clarifications and Confirmed Rules
 
-The following clarifications were provided by Karthikeyan S. and are pending final cross-check where noted.
+The following preliminary business clarifications were provided by Karthikeyan S. Final cross-checks noted below remain pending.
 
 **Grade mapping:**
 
@@ -518,15 +518,24 @@ The following clarifications were provided by Karthikeyan S. and are pending fin
 | UP, Unpol, Unpolished | Unpolished | Preliminary confirmation |
 | Raw | Separate category | Pending Muthu R. confirmation |
 
-**Additional business rules:**
+**Confirmed business rules:**
 
 - Finger and Bulb classification follows the VARIETY field.
 - Mixed Finger-Bulb lots are classified as Bulb.
 - New crop year is 2025-26.
-- Desp remains a separate review category until Muthu R. confirms its meaning and treatment.
-- Final grade mapping cross-check with Muthu R. is pending.
+- FIFO (First In, First Out) is accepted for holding gain allocation within each confirmed turmeric type.
+- Each lot's holding gain must be traceable and documented.
+- Holding cost is Rs. 90 per quintal per month.
+- Finger benchmark is the Erode modal price.
+- Bulb benchmark is 88% of the Erode Finger modal price unless separate public Bulb price data is available.
 
-These clarifications must not be treated as final approval until pending confirmations are received.
+**Pending business inputs:**
+
+- Raw grade classification and final grade mapping cross-check with Muthu R.
+- Desp transaction meaning and treatment. Desp remains separate and excluded from purchase price, sale price and holding gain calculations until confirmed.
+- Verified opening stock from the godown count is awaited from Muthu R.
+
+Actual month-end stock figures must remain on hold until verified opening stock and applicable stock adjustments are received. No opening stock value should be assumed.
 
 ### 7.7 SQL Implementation and Result Tables
 
@@ -552,7 +561,7 @@ The following SQL files implement the preliminary business measures using the st
 
 **Pending measure implementation:**
 
-Holding Gain SQL implementation remains pending until market benchmark coverage, FIFO allocation inputs, transaction classifications and applicable business rules are confirmed. Actual month-end stock calculation also requires verified opening stock and any applicable stock adjustments.
+Holding Gain SQL implementation remains pending until the required market benchmark coverage, transaction classifications, purchase-sale lot inputs and remaining business rules are available. The FIFO allocation method has been accepted by the client and must be documented with traceable lot-level calculations. Actual month-end stock calculation remains on hold until verified opening stock and applicable stock adjustments are received.
 
 All preliminary result tables must be reviewed before being treated as final client-approved business measures.
 

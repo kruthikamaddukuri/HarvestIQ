@@ -47,3 +47,31 @@
 * All rates must be in rupees per quintal.
 * Missing market prices and payment dates must not be silently estimated.
 * Unconfirmed business rules and calculation edge cases must be documented before final results.
+
+## Client Confirmations and Pending Inputs
+
+### Confirmed Business Rules
+
+- FIFO (First In, First Out) is accepted for holding gain allocation within each confirmed turmeric type.
+- Each lot's holding gain must be traceable and documented.
+- Holding cost is Rs. 90 per quintal per month.
+- Finger benchmark: Erode modal price.
+- Bulb benchmark: 88% of Erode Finger modal price, unless public data publishes a separate Bulb price.
+- Mixed Finger-Bulb lots are classified as Bulb.
+- New crop year is 2025-26.
+- Grade mapping: P, Pol and Polished are Polished; UP, Unpol and Unpolished are Unpolished.
+
+### Pending Business Inputs
+
+- Raw remains a separate category until Muthu R. confirms its classification.
+- Desp remains excluded from purchase price, sale price and holding gain until Muthu R. confirms its meaning.
+- Verified opening stock is pending from the godown count.
+- Actual month-end stock figures must remain on hold until verified opening stock is received.
+- Final grade mapping cross-check with Muthu R. is pending.
+
+### Calculation Restrictions
+
+- Do not assume or insert an opening stock figure.
+- Do not report cumulative purchase-minus-sale movement as actual closing stock.
+- Do not finalize holding gain until required transaction classifications and inputs are available.
+- Document the FIFO lot allocation and each lot's gain calculation so partners can trace the results.
