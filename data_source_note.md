@@ -1,12 +1,13 @@
 ﻿# Market Data Source Documentation
 
 ## Source
-Agmarknet
-Exact source URL: Pending confirmation.
+Website: Agmarknet
+URL: https://agmarknet.gov.in/
+Navigation: Reports -> Price & Arrival Reports -> Daily Price and Arrival
 
 ## Download Date
-Original download date: Pending confirmation.
-Files received date: 02 January 2027.
+Original download date: 01 January 2027
+Files received date: 02 January 2027
 
 ## Markets and Commodity
 
