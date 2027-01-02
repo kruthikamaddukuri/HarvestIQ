@@ -231,3 +231,10 @@ data/clean/*INTERNAL*.csv
 
 # Local generated logs
 *.log
+# Week 3 local market and processed data
+data/market_raw/
+data/processed/
+
+# Temporary transfer archives
+sowjanya-week2-transfer.zip
+week2-gitignore.zip
